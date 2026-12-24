@@ -220,10 +220,6 @@ jobs:
         with:
           version: 2026.9.14
 
-      - name: Start PostgreSQL
-        if: ${{ contains(fromJSON('["server"]'), matrix.package) }}
-        run: mise run db:up
-
       # corepack creates the pnpm executable inside mise's node install bin
       # directory; reshim so the mise shims dir (which is on PATH) picks it up.
       - run: |
@@ -256,7 +252,7 @@ jobs:
       # and add each referenced package's own filter.
       - name: Install dependencies
         run: |
-          filters=(--filter "{./${{ matrix.package }}}...")
+          filters=(--filter "./${{ matrix.package }}...")
           seen=("${{ matrix.package }}")
           queue=("${{ matrix.package }}")
           while [ "${#queue[@]}" -gt 0 ]; do
@@ -276,11 +272,15 @@ jobs:
               if [[ ! " ${seen[*]} " == *" $ref_dir "* ]]; then
                 seen+=("$ref_dir")
                 queue+=("$ref_dir")
-                filters+=(--filter "{./${ref_dir}}...")
+                filters+=(--filter "./${ref_dir}...")
               fi
             done
           done
           pnpm install "${filters[@]}" --frozen-lockfile
+
+      - name: Start PostgreSQL for server tests
+        if: matrix.package == 'server'
+        run: mise run db:up
 
       - name: Resolve server database URLs
         if: matrix.package == 'server'
