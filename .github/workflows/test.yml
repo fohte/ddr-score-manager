@@ -256,7 +256,7 @@ jobs:
       # and add each referenced package's own filter.
       - name: Install dependencies
         run: |
-          filters=(--filter "./${{ matrix.package }}...")
+          filters=(--filter "{./${{ matrix.package }}}...")
           seen=("${{ matrix.package }}")
           queue=("${{ matrix.package }}")
           while [ "${#queue[@]}" -gt 0 ]; do
@@ -276,21 +276,11 @@ jobs:
               if [[ ! " ${seen[*]} " == *" $ref_dir "* ]]; then
                 seen+=("$ref_dir")
                 queue+=("$ref_dir")
-                filters+=(--filter "./${ref_dir}...")
+                filters+=(--filter "{./${ref_dir}}...")
               fi
             done
           done
           pnpm install "${filters[@]}" --frozen-lockfile
-
-      - name: Start PostgreSQL for server tests
-        if: matrix.package == 'server'
-<<<<<<< before updating
-        run: mise run db:up
-||||||| last update
-        run: pnpm install --filter ./${{ matrix.package }}... --frozen-lockfile
-=======
-        run: pnpm install --filter "{./${{ matrix.package }}}..." --frozen-lockfile
->>>>>>> after updating
 
       - name: Resolve server database URLs
         if: matrix.package == 'server'
